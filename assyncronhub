@@ -1,0 +1,738 @@
+setfpscap (9999)
+-- =================================================================
+-- === 1. INITIAL ASSYNCRON INTRO ANIMATION (BLOCKS CODES UNTIL DONE) ===
+-- =================================================================
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "assyncron-in-dc"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.Parent = playerGui
+
+local bgFrame = Instance.new("Frame")
+bgFrame.Size = UDim2.new(1, 0, 1, 0)
+bgFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+bgFrame.BackgroundTransparency = 0.3
+bgFrame.BorderSizePixel = 0
+bgFrame.Parent = screenGui
+
+local textContainer = Instance.new("Frame")
+textContainer.Size = UDim2.new(0, 400, 0, 100)
+textContainer.Position = UDim2.new(0.5, -200, 0.5, -50)
+textContainer.BackgroundTransparency = 1
+textContainer.Parent = screenGui
+
+local wordLabel = Instance.new("TextLabel")
+wordLabel.Name = "assyncron"
+wordLabel.Font = Enum.Font.GothamBold
+wordLabel.TextSize = 64
+wordLabel.BackgroundTransparency = 1
+wordLabel.Size = UDim2.new(1, 0, 1, 0)
+wordLabel.Position = UDim2.new(0, 0, 0, 0)
+wordLabel.TextTransparency = 1
+wordLabel.TextStrokeTransparency = 0.85
+wordLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+wordLabel.TextXAlignment = Enum.TextXAlignment.Center
+wordLabel.TextYAlignment = Enum.TextYAlignment.Center
+wordLabel.RichText = true
+wordLabel.Parent = textContainer
+
+wordLabel.Text = '<font color="rgb(147,112,219)">A</font><font color="rgb(255,255,255)">PEX</font>'
+
+local snowFrame = Instance.new("Frame")
+snowFrame.Size = UDim2.new(1, 0, 1, 0)
+snowFrame.BackgroundTransparency = 1
+snowFrame.Parent = screenGui
+
+local snowflakes = {}
+local maxSnowflakes = 140
+
+local function createSnowflake()
+	local snowflake = Instance.new("Frame")
+	local size = math.random(2, 6)
+	snowflake.Size = UDim2.new(0, size, 0, size)
+
+	snowflake.Position = UDim2.new(math.random(), 0, math.random(-0.2, 1.2), 0)
+	snowflake.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	snowflake.BackgroundTransparency = math.random(5, 9) / 10
+	snowflake.BorderSizePixel = 0
+	snowflake.Parent = snowFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = snowflake
+
+	local data = {
+		frame = snowflake,
+		baseSpeed = math.random(8, 25) / 100,
+		driftAmount = math.random(5, 30) / 1000,
+		driftSpeed = math.random(5, 15) / 10,
+		driftOffset = math.random() * math.pi * 2,
+		startX = snowflake.Position.X.Scale,
+		startY = snowflake.Position.Y.Scale,
+		phase = math.random() * math.pi * 2,
+		size = size,
+	}
+
+	table.insert(snowflakes, data)
+	return data
+end
+
+for i = 1, maxSnowflakes do
+	createSnowflake()
+end
+
+task.spawn(function()
+	while screenGui.Parent do
+		local currentTime = tick()
+
+		for _, data in ipairs(snowflakes) do
+			local phase = currentTime * data.driftSpeed + data.driftOffset
+			local fallProgress = (currentTime * data.baseSpeed + data.startY) % 1.4 - 0.2
+			local drift = math.sin(phase) * data.driftAmount
+			local xPos = (data.startX + drift) % 1.1 - 0.05
+
+			data.frame.Position = UDim2.new(xPos, 0, fallProgress, 0)
+
+			local distFromCenter = math.abs(fallProgress - 0.5)
+			local baseAlpha = 0.3 + (data.size / 6) * 0.4
+			local fadeAlpha = math.clamp(1 - distFromCenter * 1.5, 0, 1)
+			data.frame.BackgroundTransparency = 1 - (baseAlpha * fadeAlpha)
+
+			local pulse = 1 + math.sin(phase * 2) * 0.15
+			local newSize = data.size * pulse
+			data.frame.Size = UDim2.new(0, newSize, 0, newSize)
+		end
+
+		task.wait(0.016)
+	end
+end)
+
+task.spawn(function()
+	local startTime = tick()
+	while screenGui.Parent do
+		local elapsed = tick() - startTime
+		local offset = math.sin(elapsed * 2) * 5
+		textContainer.Position = UDim2.new(0.5, -200, 0.5, -50 + offset)
+		task.wait(0.03)
+	end
+end)
+
+local glow = Instance.new("ImageLabel")
+glow.Name = "Glow"
+glow.Size = UDim2.new(0, 350, 0, 180)
+glow.Position = UDim2.new(0.5, -175, 0.5, -90)
+glow.BackgroundTransparency = 1
+glow.Image = "rbxassetid://4996890009"
+glow.ImageColor3 = Color3.fromRGB(147, 112, 219)
+glow.ImageTransparency = 1
+glow.Parent = screenGui
+
+TweenService:Create(glow, TweenInfo.new(2), { ImageTransparency = 0.85 }):Play()
+task.delay(5, function()
+	TweenService:Create(glow, TweenInfo.new(1.5), { ImageTransparency = 1 }):Play()
+end)
+
+-- Core animation yielding line
+task.wait(0.5)
+TweenService:Create(bgFrame, TweenInfo.new(1.5), { BackgroundTransparency = 0.15 }):Play()
+TweenService:Create(wordLabel, TweenInfo.new(2.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
+
+task.wait(5)
+TweenService:Create(wordLabel, TweenInfo.new(1.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+TweenService:Create(bgFrame, TweenInfo.new(1.5), { BackgroundTransparency = 1 }):Play()
+
+for _, data in ipairs(snowflakes) do
+	TweenService:Create(data.frame, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play()
+end
+
+task.wait(1.5)
+screenGui:Destroy()
+
+
+-- =================================================================
+-- === 2. RAYFIELD INITIALIZATION & PREMIUM LOADER CODE ===
+-- =================================================================
+
+-- Rayfield Bootstrapper
+local Rayfield = loadstring(game:HttpGet('https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/main/source.lua'))()
+
+-- === VERIFIED KEY ARRAY ===
+local ValidKeys = {
+    "owner", "assyncron", -- Extra Keys
+    "LUA-7F2K-9XQM-4PZR", "LUA-A8DN-3VTL-7YQP", "LUA-M5RK-2XZW-8NVC",
+    "LUA-Q9PL-6DFA-1XKT", "LUA-T4YM-8RZN-5WQP", "LUA-B7XC-1KDM-9VRT",
+    "LUA-N2QW-5ZXP-4LKA", "LUA-H8VT-3MQR-7DPN", "K5ZA-9XTC-2WLM",
+    "LUA-R1QP-6VDN-8YKF", "LUA-C7ML-4XZT-9QRA", "LUA-P3DK-8VWN-5TXY",
+    "LUA-Y9RT-2QKM-7ZVC", "LUA-F4XP-6LDA-1NWT", "LUA-W8QN-3ZRK-5MVC",
+    "LUA-D2TY-7XLP-9KFA", "LUA-X5VM-1QZD-8RTC", "LUA-J7KA-4NWP-2XLM",
+    "LUA-Z3QC-9VTR-6DYK", "LUA-V8LP-5XMN-1QRA"
+}
+
+-- === WINDOW INITIALIZATION ===
+local Window = Rayfield:CreateWindow({
+    Name = "assyncron Premium Loader",
+    LoadingTitle = "assyncron Premium Loader",
+    LoadingSubtitle = "By assyncron in dc Laudetur Iesus Christus.",
+    ConfigurationSaving = { Enabled = false },
+    Discord = { Enabled = false },
+    KeySystem = false,
+    KeySettings = {
+        Title = "assyncron Premium Loader | Security",
+        Subtitle = "Enter your premium key below",
+        Note = "assyncron Premium Loader",
+        FileName = "assyncronPremiumKeyCache", 
+        SaveKey = true, -- Key saves across sessions
+        GrabKeyFromSite = false,
+        Key = ValidKeys
+    }
+})
+
+-- === PERFORMANCE OVERLAY (TOP CENTRE) ===
+local CoreGui = game:GetService("CoreGui")
+local Stats = game:GetService("Stats")
+local RunService = game:GetService("RunService")
+
+if CoreGui:FindFirstChild("assyncronPerformanceOverlay") then
+    CoreGui. assyncronPerformanceOverlay:Destroy()
+end
+
+local OverlayGui = Instance.new("ScreenGui")
+OverlayGui.Name = "assyncronPerformanceOverlay"
+OverlayGui.Parent = CoreGui
+
+local PerfLabel = Instance.new("TextLabel")
+PerfLabel.Size = UDim2.new(0, 400, 0, 30)
+PerfLabel.Position = UDim2.new(0.5, -200, 0, 10)
+PerfLabel.BackgroundTransparency = 1
+PerfLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+PerfLabel.Font = Enum.Font.GothamBold
+PerfLabel.TextSize = 16
+PerfLabel.TextStrokeTransparency = 0.4
+PerfLabel.Parent = OverlayGui
+
+local fpsCount = 0
+local lastUpdate = tick()
+
+RunService.RenderStepped:Connect(function()
+    fpsCount = fpsCount + 1
+    local now = tick()
+    if now - lastUpdate >= 0.5 then
+        local currentFps = math.round(fpsCount / (now - lastUpdate))
+        local ping = math.round(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+        PerfLabel.Text = string.format("FPS: %d | PING: %dms", currentFps, ping)
+        fpsCount = 0
+        lastUpdate = now
+    end
+end)
+
+-- === BACKGROUND DESYNC ORBIT INITIATION ===
+local backgroundOrbitInitialized = false
+
+local function startBackgroundOrbit()
+    if backgroundOrbitInitialized then return end
+    backgroundOrbitInitialized = true
+
+    local Players = game:GetService("Players")
+    local LocalPlayer = Players.LocalPlayer
+    local HRP
+    
+    local function onChar(char)
+        HRP = char:WaitForChild("HumanoidRootPart", 5)
+    end
+
+    LocalPlayer.CharacterAdded:Connect(onChar)
+    if LocalPlayer.Character then onChar(LocalPlayer.Character) end
+    
+    local orbitEnabled = true 
+    local DesyncTypes = {}
+
+    -- Metamethod Hook for Visual Desync
+    local oldIndexCFrame
+    oldIndexCFrame = hookmetamethod(game, "__index", newcclosure(function(self, key)
+        if not orbitEnabled or checkcaller() then return oldIndexCFrame(self, key) end
+        if key == "CFrame" and HRP and self == HRP then 
+            return DesyncTypes[1] or CFrame.new() 
+        end
+        return oldIndexCFrame(self, key)
+    end))
+
+    -- Main Custom Desync Loop (No UI)
+    RunService.Heartbeat:Connect(function()
+        if not orbitEnabled or not HRP then return end
+
+        DesyncTypes[1] = HRP.CFrame
+        DesyncTypes[2] = HRP.AssemblyLinearVelocity
+        
+        local orbitRadius = 20
+        local speedY = 20
+        local angleMultiplier = 20
+        
+        local rotAngle = tick() * math.pi * 2 * angleMultiplier / 5
+        local offsetY = (math.floor(tick() * speedY) % 2 == 0) and 0 or 0
+        local pos = Vector3.new(math.cos(rotAngle) * orbitRadius, offsetY, math.sin(rotAngle) * orbitRadius)
+        
+        HRP.CFrame = DesyncTypes[1] + pos
+        HRP.AssemblyLinearVelocity = Vector3.zero
+        RunService.RenderStepped:Wait()
+        HRP.CFrame = DesyncTypes[1]
+        HRP.AssemblyLinearVelocity = DesyncTypes[2]
+    end)
+
+    -- Extra fake lag tick loop
+    RunService.Heartbeat:Connect(function()
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = LocalPlayer.Character.HumanoidRootPart.CFrame + Vector3.new(0, 0.01, 0)
+        end
+    end)
+end
+
+-- === INTERFACE GENERATION ===
+local MainTab = Window:CreateTab("Blade Ball", 4483362458)
+
+-- === SECTION: assyncron PREMIUM V2 ===
+MainTab:CreateSection("assyncron Premium V2")
+
+MainTab:CreateButton({
+    Name = "assyncron Premium V2",
+    Callback = function()
+        task.spawn(startBackgroundOrbit)
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/Mayconoli/discord/refs/heads/main/dc"))()
+    end,
+})
+
+MainTab:CreateButton({
+    Name = "assyncron Immortality",
+    Callback = function()
+        setfpscap(9999)
+        local TweenService = game:GetService("TweenService")
+        local UserInputService = game:GetService("UserInputService")
+        local RunService = game:GetService("RunService")
+        local Players = game:GetService("Players")
+        local player = Players.LocalPlayer
+
+        local ProtectGui = gethugegui or getgenv().protect_gui or function(gui) gui.Parent = player:WaitForChild("PlayerGui") end
+        local CoreGui = game:GetService("CoreGui")
+
+        ----------------------------------------------------------------
+        -- IMMORTALITY ENGINE
+        ----------------------------------------------------------------
+        local Immortality = {
+            Enabled = true,
+            DesyncRadius = 40,
+            DesyncHeight = 100
+        }
+
+        local desyncCFramePositions = {}
+        local currentDesyncRotation = 0
+
+        local function GenerateRandomVector(magnitude)
+            return math.random(-magnitude * 90000009292929399949949496000, magnitude * -1e9) / 5e8
+        end
+
+        task.spawn(function()
+            while true do
+                if Immortality.Enabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    pcall(function()
+                        player.Character.HumanoidRootPart:SetNetworkOwner(player)
+                    end)
+                end
+                task.wait()
+            end
+        end)
+
+        RunService.Heartbeat:Connect(function()
+            if Immortality.Enabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                currentDesyncRotation = (currentDesyncRotation + 15) % 360
+                desyncCFramePositions[1] = player.Character.HumanoidRootPart.CFrame
+                desyncCFramePositions[2] = player.Character.HumanoidRootPart.AssemblyLinearVelocity
+                local desyncForce = 3000
+                local spoofedCF = player.Character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(currentDesyncRotation), 0) + Vector3.new(0, Immortality.DesyncHeight, 0)
+                local hWave = math.sin(tick() * 30) * Immortality.DesyncRadius
+                local vWave = math.cos(tick() * 60) * Immortality.DesyncHeight
+                spoofedCF = spoofedCF * CFrame.new(hWave, vWave, 0) * CFrame.Angles(
+                    math.rad(GenerateRandomVector(desyncForce)),
+                    math.rad(GenerateRandomVector(desyncForce)),
+                    0
+                )
+                player.Character.HumanoidRootPart.CFrame = spoofedCF
+                player.Character.HumanoidRootPart.AssemblyLinearVelocity = desyncCFramePositions[2] + Vector3.new(
+                    math.cos(tick() * 8) * desyncForce,
+                    math.cos(tick() * 8) * desyncForce,
+                    0
+                )
+                RunService.RenderStepped:Wait()
+                player.Character.HumanoidRootPart.CFrame = desyncCFramePositions[1]
+                player.Character.HumanoidRootPart.AssemblyLinearVelocity = desyncCFramePositions[2]
+            end
+        end)
+
+        task.spawn(function()
+            while true do
+                if Immortality.Enabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local root = player.Character.HumanoidRootPart
+                    local origCF = root.CFrame
+                    local offset = Vector3.new(
+                        (math.random() - 0.5) * 0.3,
+                        (math.random() - 0.5) * 0.3,
+                        (math.random() - 0.5) * 0.3
+                    )
+                    root.CFrame = origCF + offset
+                    task.wait(0.004)
+                    root.CFrame = origCF
+                else
+                    task.wait(0.1)
+                end
+            end
+        end)
+
+        local originalCFrameIndex
+        originalCFrameIndex = hookmetamethod(game, "__index", newcclosure(function(self, key)
+            if Immortality.Enabled and not checkcaller() then
+                if key == "CFrame" and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    if self == player.Character.HumanoidRootPart then
+                        return desyncCFramePositions[1] or CFrame.new()
+                    elseif self == player.Character:FindFirstChild("Head") then
+                        return desyncCFramePositions[1] and desyncCFramePositions[1] + Vector3.new(0, player.Character.HumanoidRootPart.Size.Y / 2 + 0.5, 0) or CFrame.new()
+                    end
+                end
+            end
+            return originalCFrameIndex(self, key)
+        end))
+
+        ----------------------------------------------------------------
+        -- NATIVE DRAGGABLE UI SYSTEM
+        ----------------------------------------------------------------
+        local ScreenGui = Instance.new("ScreenGui")
+        ScreenGui.Name = "assyncronImmortalityUI"
+        ScreenGui.ResetOnSpawn = false
+        pcall(function() ScreenGui.Parent = CoreGui end)
+        if not ScreenGui.Parent then ProtectGui(ScreenGui) end
+
+        local function makeDraggable(guiObject)
+            local dragging, dragInput, dragStart, startPos
+            guiObject.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    dragging = true
+                    dragStart = input.Position
+                    startPos = guiObject.Position
+                    input.Changed:Connect(function()
+                        if input.UserInputState == Enum.UserInputState.End then dragging = false end
+                    end)
+                end
+            end)
+            guiObject.InputChanged:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                    dragInput = input
+                end
+            end)
+            UserInputService.InputChanged:Connect(function(input)
+                if input == dragInput and dragging then
+                    local delta = input.Position - dragStart
+                    guiObject.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+                end
+            end)
+        end
+
+        local MainFrame = Instance.new("Frame")
+        MainFrame.Name = "MainFrame"
+        MainFrame.Size = UDim2.new(0, 300, 0, 250)
+        MainFrame.Position = UDim2.new(0.5, -150, 0.4, -125)
+        MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+        MainFrame.BorderSizePixel = 0
+        MainFrame.ClipsDescendants = true
+        MainFrame.Parent = ScreenGui
+        makeDraggable(MainFrame)
+
+        local MainCorner = Instance.new("UICorner")
+        MainCorner.CornerRadius = UDim.new(0, 10)
+        MainCorner.Parent = MainFrame
+
+        local MainStroke = Instance.new("UIStroke")
+        MainStroke.Color = Color3.fromRGB(0, 120, 255)
+        MainStroke.Thickness = 1.5
+        MainStroke.Parent = MainFrame
+
+        local Title = Instance.new("TextLabel")
+        Title.Size = UDim2.new(1, -40, 0, 40)
+        Title.Position = UDim2.new(0, 15, 0, 0)
+        Title.BackgroundTransparency = 1
+        Title.Text = "assyncron Premium Immortality"
+        Title.TextColor3 = Color3.fromRGB(0, 150, 255)
+        Title.TextSize = 16
+        Title.Font = Enum.Font.GothamBold
+        Title.TextXAlignment = Enum.TextXAlignment.Left
+        Title.Parent = MainFrame
+
+        local CloseBtn = Instance.new("TextButton")
+        CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+        CloseBtn.Position = UDim2.new(1, -35, 0, 5)
+        CloseBtn.BackgroundTransparency = 1
+        CloseBtn.Text = "✕"
+        CloseBtn.TextColor3 = Color3.fromRGB(150, 150, 160)
+        CloseBtn.TextSize = 16
+        CloseBtn.Font = Enum.Font.GothamBold
+        CloseBtn.Parent = MainFrame
+
+        local InputsContainer = Instance.new("Frame")
+        InputsContainer.Size = UDim2.new(1, 0, 1, -40)
+        InputsContainer.Position = UDim2.new(0, 0, 0, 40)
+        InputsContainer.BackgroundTransparency = 1
+        InputsContainer.Parent = MainFrame
+
+        local ConfigsContainer = Instance.new("Frame")
+        ConfigsContainer.Size = UDim2.new(1, 0, 1, -40)
+        ConfigsContainer.Position = UDim2.new(1, 0, 0, 40)
+        ConfigsContainer.BackgroundTransparency = 1
+        ConfigsContainer.Parent = MainFrame
+
+        local DragBall = Instance.new("TextButton")
+        DragBall.Name = "MinimizedBall"
+        DragBall.Size = UDim2.new(0, 50, 0, 50)
+        DragBall.Position = UDim2.new(0.5, -25, 0.1, 0)
+        DragBall.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+        DragBall.Text = "assyncron"
+        DragBall.TextColor3 = Color3.fromRGB(255, 255, 255)
+        DragBall.Font = Enum.Font.GothamBold
+        DragBall.TextSize = 12
+        DragBall.Visible = false
+        DragBall.BorderSizePixel = 0
+        DragBall.Parent = ScreenGui
+        makeDraggable(DragBall)
+
+        local BallCorner = Instance.new("UICorner")
+        BallCorner.CornerRadius = UDim.new(1, 0)
+        BallCorner.Parent = DragBall
+
+        local BallStroke = Instance.new("UIStroke")
+        BallStroke.Color = Color3.fromRGB(255, 255, 255)
+        BallStroke.Thickness = 1.5
+        BallStroke.Parent = DragBall
+
+        local HeightBox = Instance.new("TextBox")
+        HeightBox.Size = UDim2.new(1, -40, 0, 35)
+        HeightBox.Position = UDim2.new(0, 20, 0, 10)
+        HeightBox.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+        HeightBox.BorderSizePixel = 0
+        HeightBox.Text = tostring(Immortality.DesyncHeight)
+        HeightBox.PlaceholderText = "Enter Height..."
+        HeightBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+        HeightBox.Font = Enum.Font.Gotham
+        HeightBox.TextSize = 14
+        HeightBox.Parent = InputsContainer
+
+        local HeightCorner = Instance.new("UICorner")
+        HeightCorner.CornerRadius = UDim.new(0, 6)
+        HeightCorner.Parent = HeightBox
+
+        local HeightLabel = Instance.new("TextLabel")
+        HeightLabel.Size = UDim2.new(0, 80, 1, 0)
+        HeightLabel.Position = UDim2.new(1, -90, 0, 0)
+        HeightLabel.BackgroundTransparency = 1
+        HeightLabel.Text = "Height"
+        HeightLabel.TextColor3 = Color3.fromRGB(100, 100, 120)
+        HeightLabel.Font = Enum.Font.GothamBold
+        HeightLabel.TextSize = 12
+        HeightLabel.TextXAlignment = Enum.TextXAlignment.Right
+        HeightLabel.Parent = HeightBox
+
+        local RadiusBox = Instance.new("TextBox")
+        RadiusBox.Size = UDim2.new(1, -40, 0, 35)
+        RadiusBox.Position = UDim2.new(0, 20, 0, 50)
+        RadiusBox.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+        RadiusBox.BorderSizePixel = 0
+        RadiusBox.Text = tostring(Immortality.DesyncRadius)
+        RadiusBox.PlaceholderText = "Enter Radius..."
+        RadiusBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+        RadiusBox.Font = Enum.Font.Gotham
+        RadiusBox.TextSize = 14
+        RadiusBox.Parent = InputsContainer
+
+        local RadiusCorner = Instance.new("UICorner")
+        RadiusCorner.CornerRadius = UDim.new(0, 6)
+        RadiusCorner.Parent = RadiusBox
+
+        local RadiusLabel = Instance.new("TextLabel")
+        RadiusLabel.Size = UDim2.new(0, 80, 1, 0)
+        RadiusLabel.Position = UDim2.new(1, -90, 0, 0)
+        RadiusLabel.BackgroundTransparency = 1
+        RadiusLabel.Text = "Radius"
+        RadiusLabel.TextColor3 = Color3.fromRGB(100, 100, 120)
+        RadiusLabel.Font = Enum.Font.GothamBold
+        RadiusLabel.TextSize = 12
+        RadiusLabel.TextXAlignment = Enum.TextXAlignment.Right
+        RadiusLabel.Parent = RadiusBox
+
+        local ToggleBtn = Instance.new("TextButton")
+        ToggleBtn.Size = UDim2.new(1, -40, 0, 95)
+        ToggleBtn.Position = UDim2.new(0, 20, 0, 95)
+        ToggleBtn.BackgroundColor3 = Immortality.Enabled and Color3.fromRGB(0, 180, 100) or Color3.fromRGB(180, 50, 50)
+        ToggleBtn.Text = "Immortality: " .. (Immortality.Enabled and "ON" or "OFF")
+        ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        ToggleBtn.Font = Enum.Font.GothamBold
+        ToggleBtn.TextSize = 14
+        ToggleBtn.Parent = InputsContainer
+
+        local ToggleCorner = Instance.new("UICorner")
+        ToggleCorner.CornerRadius = UDim.new(0, 6)
+        ToggleCorner.Parent = ToggleBtn
+
+        local ConfigsBtn = Instance.new("TextButton")
+        ConfigsBtn.Size = UDim2.new(1, -40, 0, 40)
+        ConfigsBtn.Position = UDim2.new(0, 20, 0, 140)
+        ConfigsBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 220)
+        ConfigsBtn.Text = "Configs"
+        ConfigsBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        ConfigsBtn.Font = Enum.Font.GothamBold
+        ConfigsBtn.TextSize = 14
+        ConfigsBtn.Parent = InputsContainer
+
+        local ConfigsCorner = Instance.new("UICorner")
+        ConfigsCorner.CornerRadius = UDim.new(0, 6)
+        ConfigsCorner.Parent = ConfigsBtn
+
+        local ConfigHeader = Instance.new("TextLabel")
+        ConfigHeader.Size = UDim2.new(1, -40, 0, 25)
+        ConfigHeader.Position = UDim2.new(0, 20, 0, 5)
+        ConfigHeader.BackgroundTransparency = 1
+        ConfigHeader.Text = "CONFIGS:"
+        ConfigHeader.TextColor3 = Color3.fromRGB(255, 255, 255)
+        ConfigHeader.Font = Enum.Font.GothamBold
+        ConfigHeader.TextSize = 14
+        ConfigHeader.TextXAlignment = Enum.TextXAlignment.Left
+        ConfigHeader.Parent = ConfigsContainer
+
+        local NormalConfigBtn = Instance.new("TextButton")
+        NormalConfigBtn.Size = UDim2.new(1, -40, 0, 35)
+        NormalConfigBtn.Position = UDim2.new(0, 20, 0, 35)
+        NormalConfigBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+        NormalConfigBtn.Text = "Normal (Radius: 40 | Height: 100)"
+        NormalConfigBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+        NormalConfigBtn.Font = Enum.Font.Gotham
+        NormalConfigBtn.TextSize = 12
+        NormalConfigBtn.Parent = ConfigsContainer
+
+        local NormalCorner = Instance.new("UICorner")
+        NormalCorner.CornerRadius = UDim.new(0, 6)
+        NormalCorner.Parent = NormalConfigBtn
+
+        local HvHModeConfigBtn = Instance.new("TextButton")
+        HvHModeConfigBtn.Size = UDim2.new(1, -40, 0, 35)
+        HvHModeConfigBtn.Position = UDim2.new(0, 20, 0, 75)
+        HvHModeConfigBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+        HvHModeConfigBtn.Text = "HvH Mode (Radius: 52 | Height: 100)"
+        HvHModeConfigBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+        HvHModeConfigBtn.Font = Enum.Font.Gotham
+        HvHModeConfigBtn.TextSize = 12
+        HvHModeConfigBtn.Parent = ConfigsContainer
+
+        local HvHCorner = Instance.new("UICorner")
+        HvHCorner.CornerRadius = UDim.new(0, 6)
+        HvHCorner.Parent = HvHModeConfigBtn
+
+        local BackBtn = Instance.new("TextButton")
+        BackBtn.Size = UDim2.new(1, -40, 0, 35)
+        BackBtn.Position = UDim2.new(0, 20, 0, 140)
+        BackBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+        BackBtn.Text = "Back"
+        BackBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        BackBtn.Font = Enum.Font.GothamBold
+        BackBtn.TextSize = 12
+        BackBtn.Parent = ConfigsContainer
+
+        local BackCorner = Instance.new("UICorner")
+        BackCorner.CornerRadius = UDim.new(0, 6)
+        BackCorner.Parent = BackBtn
+
+        local tweenInfo = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+
+        HeightBox.FocusLost:Connect(function()
+            local val = tonumber(HeightBox.Text)
+            if val then Immortality.DesyncHeight = val else HeightBox.Text = tostring(Immortality.DesyncHeight) end
+        end)
+
+        RadiusBox.FocusLost:Connect(function()
+            local val = tonumber(RadiusBox.Text)
+            if val then Immortality.DesyncRadius = val else RadiusBox.Text = tostring(Immortality.DesyncRadius) end
+        end)
+
+        ToggleBtn.MouseButton1Click:Connect(function()
+            Immortality.Enabled = not Immortality.Enabled
+            ToggleBtn.Text = "Immortality: " .. (Immortality.Enabled and "ON" or "OFF")
+            local targetColor = Immortality.Enabled and Color3.fromRGB(0, 180, 100) or Color3.fromRGB(180, 50, 50)
+            TweenService:Create(ToggleBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundColor3 = targetColor}):Play()
+        end)
+
+        ConfigsBtn.MouseButton1Click:Connect(function()
+            TweenService:Create(InputsContainer, tweenInfo, {Position = UDim2.new(-1, 0, 0, 40)}):Play()
+            TweenService:Create(ConfigsContainer, tweenInfo, {Position = UDim2.new(0, 0, 0, 40)}):Play()
+        end)
+
+        BackBtn.MouseButton1Click:Connect(function()
+            TweenService:Create(InputsContainer, tweenInfo, {Position = UDim2.new(0, 0, 0, 40)}):Play()
+            TweenService:Create(ConfigsContainer, tweenInfo, {Position = UDim2.new(1, 0, 0, 40)}):Play()
+        end)
+
+        NormalConfigBtn.MouseButton1Click:Connect(function()
+            Immortality.DesyncRadius = 40
+            Immortality.DesyncHeight = 100
+            RadiusBox.Text = "40"
+            HeightBox.Text = "100"
+            NormalConfigBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+            task.wait(0.2)
+            NormalConfigBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+        end)
+
+        HvHModeConfigBtn.MouseButton1Click:Connect(function()
+            Immortality.DesyncRadius = 52
+            Immortality.DesyncHeight = 100
+            RadiusBox.Text = "52"
+            HeightBox.Text = "100"
+            HvHModeConfigBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+            task.wait(0.2)
+            HvHModeConfigBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+        end)
+
+        CloseBtn.MouseButton1Click:Connect(function()
+            local closeTween = TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+                Size = UDim2.new(0, 0, 0, 0),
+                Position = MainFrame.Position + UDim2.new(0, 150, 0, 125)
+            })
+            closeTween:Play()
+            closeTween.Completed:Connect(function()
+                MainFrame.Visible = false
+                DragBall.Visible = true
+                DragBall.Size = UDim2.new(0, 0, 0, 0)
+                TweenService:Create(DragBall, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0, 50, 0, 50)}):Play()
+            end)
+        end)
+
+        DragBall.MouseButton1Click:Connect(function()
+            local ballTween = TweenService:Create(DragBall, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(0, 0, 0, 0)})
+            ballTween:Play()
+            ballTween.Completed:Connect(function()
+                DragBall.Visible = false
+                MainFrame.Visible = true
+                TweenService:Create(MainFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                    Size = UDim2.new(0, 300, 0, 250),
+                    Position = UDim2.new(0.5, -150, 0.4, -125)
+                }):Play()
+            end)
+        end)
+    end,
+})
+
+-- === SECTION: ASSYNCRON FREE BETA ===
+MainTab:CreateSection("assyncron FREE BETA")
+
+MainTab:CreateButton({
+    Name = "assyncron BETA (DC-https://discord.gg/CMSeGzdSay)",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/Mayconoli/assyncronhubes/refs/heads/main/assync"))()
+    end,
+})
